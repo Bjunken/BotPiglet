@@ -21,5 +21,7 @@ export const config = {
     .split(",")
     .map((name) => name.trim().toLowerCase())
     .filter(Boolean),
+  // Unseen posts older than this are recorded silently instead of announced.
+  classroomMaxPostAgeHours: Number(process.env.CLASSROOM_MAX_POST_AGE_HOURS || 24),
   classroomPollIntervalMinutes: Number(process.env.CLASSROOM_POLL_INTERVAL_MINUTES || 10),
 };

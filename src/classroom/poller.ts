@@ -14,6 +14,7 @@ interface Post {
   link?: string | null;
   kind: "Announcement" | "Coursework" | "Material";
   updatedAt?: string | null;
+  createdAt?: string | null;
 }
 
 function isIgnoredCourse(course: classroom_v1.Schema$Course): boolean {
@@ -55,6 +56,7 @@ async function fetchNewPosts(classroom: classroom_v1.Classroom): Promise<Post[]>
         link: a.alternateLink,
         kind: "Announcement",
         updatedAt: a.updateTime,
+        createdAt: a.creationTime,
       });
     }
 
@@ -67,6 +69,7 @@ async function fetchNewPosts(classroom: classroom_v1.Classroom): Promise<Post[]>
         link: w.alternateLink,
         kind: "Coursework",
         updatedAt: w.updateTime,
+        createdAt: w.creationTime,
       });
     }
 
@@ -79,6 +82,7 @@ async function fetchNewPosts(classroom: classroom_v1.Classroom): Promise<Post[]>
         link: m.alternateLink,
         kind: "Material",
         updatedAt: m.updateTime,
+        createdAt: m.creationTime,
       });
     }
   }
@@ -117,12 +121,15 @@ export async function checkClassroom(discord: Client): Promise<number> {
     return 0;
   }
 
-  if (posts.length > 0) {
-    await announce(discord, posts);
-    seenStore.markSeen(posts.map((p) => p.id));
-  }
+  // Anything older than the max age is backlog (e.g. the bot was offline):
+  // record it silently instead of flooding the channel.
+  const cutoff = Date.now() - config.classroomMaxPostAgeHours * 60 * 60 * 1000;
+  const fresh = posts.filter((p) => !p.createdAt || Date.parse(p.createdAt) >= cutoff);
 
-  return posts.length;
+  if (fresh.length > 0) await announce(discord, fresh);
+  if (posts.length > 0) seenStore.markSeen(posts.map((p) => p.id));
+
+  return fresh.length;
 }
 
 export function startClassroomPolling(discord: Client) {
