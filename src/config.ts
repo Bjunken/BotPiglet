@@ -16,5 +16,10 @@ export const config = {
     .split(",")
     .map((id) => id.trim())
     .filter(Boolean),
+  // Courses whose name contains any of these (case-insensitive) are ignored.
+  classroomIgnoredCourseNames: (process.env.CLASSROOM_IGNORED_COURSE_NAMES ?? "Studeranderåd")
+    .split(",")
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean),
   classroomPollIntervalMinutes: Number(process.env.CLASSROOM_POLL_INTERVAL_MINUTES || 10),
 };

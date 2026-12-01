@@ -16,15 +16,20 @@ interface Post {
   updatedAt?: string | null;
 }
 
+function isIgnoredCourse(course: classroom_v1.Schema$Course): boolean {
+  const name = (course.name ?? "").toLowerCase();
+  return config.classroomIgnoredCourseNames.some((ignored) => name.includes(ignored));
+}
+
 async function getActiveCourses(classroom: classroom_v1.Classroom) {
   if (config.classroomCourseIds.length > 0) {
     const courses = await Promise.all(
       config.classroomCourseIds.map((id) => classroom.courses.get({ id }).then((r) => r.data))
     );
-    return courses;
+    return courses.filter((c) => !isIgnoredCourse(c));
   }
   const res = await classroom.courses.list({ courseStates: ["ACTIVE"] });
-  return res.data.courses ?? [];
+  return (res.data.courses ?? []).filter((c) => !isIgnoredCourse(c));
 }
 
 async function fetchNewPosts(classroom: classroom_v1.Classroom): Promise<Post[]> {
